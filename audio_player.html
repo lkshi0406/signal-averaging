@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audio File Player</title>
+  <style>
+    :root {
+      --bg: #f5efe4;
+      --panel: #fffaf2;
+      --text: #2d2217;
+      --accent: #c85c2f;
+      --accent-2: #165a72;
+      --line: #e7d8c2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% 20%, #fbe8c9 0, transparent 38%),
+        radial-gradient(circle at 90% 80%, #d9ecf3 0, transparent 40%),
+        var(--bg);
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+
+    .wrap {
+      width: min(900px, 100%);
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: 0 18px 45px rgba(45, 34, 23, 0.12);
+      overflow: hidden;
+    }
+
+    .head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(90deg, #fff7e8, #f3fbff);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.2px;
+    }
+
+    .sub {
+      margin: 6px 0 0;
+      color: #5a4a38;
+      font-size: 0.95rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
+    }
+
+    .item {
+      width: 100%;
+      text-align: left;
+      padding: 14px 16px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: transparent;
+      color: var(--text);
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: background 160ms ease, transform 160ms ease;
+    }
+
+    .item:hover {
+      background: #fff3dd;
+      transform: translateX(2px);
+    }
+
+    .item.active {
+      background: #fde4d4;
+      color: #7f2f11;
+      font-weight: 600;
+    }
+
+    .player-box {
+      padding: 16px;
+      display: grid;
+      gap: 10px;
+      background: #fff;
+    }
+
+    .final-btn {
+      width: fit-content;
+      padding: 10px 14px;
+      border: 1px solid #d9936f;
+      border-radius: 10px;
+      background: #ffe4d3;
+      color: #7f2f11;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .final-btn:hover {
+      background: #ffd8bf;
+    }
+
+    .now {
+      color: var(--accent-2);
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .status {
+      font-size: 0.9rem;
+      color: #8a3e1d;
+      min-height: 1.2em;
+      word-break: break-word;
+    }
+
+    .graphs {
+      padding: 16px;
+      border-top: 1px solid var(--line);
+      background: #fffaf6;
+      display: grid;
+      gap: 12px;
+    }
+
+    .graphs h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: #5a3e2a;
+    }
+
+    .graph-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 10px;
+    }
+
+    .graph-card {
+      margin: 0;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .graph-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #f8f0e4;
+    }
+
+    .graph-card figcaption {
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      color: #674b35;
+      border-top: 1px solid var(--line);
+    }
+
+    audio {
+      width: 100%;
+    }
+
+    @media (max-width: 560px) {
+      h1 {
+        font-size: 1.08rem;
+      }
+
+      .item {
+        font-size: 0.9rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="head">
+      <h1>Audio Files (Playable WAV)</h1>
+      <p class="sub">Click any file below to play it. All entries are WAV for reliable playback.</p>
+    </section>
+
+    <section class="grid" id="fileList"></section>
+
+    <section class="player-box">
+      <button id="playFinal" class="final-btn" type="button">Play Final Output (Denoised)</button>
+      <div class="now" id="nowPlaying">Now playing: none</div>
+      <div class="status" id="status"></div>
+      <audio id="player" controls preload="metadata"></audio>
+    </section>
+
+    <section class="graphs" aria-label="Signal Graphs">
+      <h2>Generated Graphs</h2>
+      <div class="graph-grid">
+        <figure class="graph-card">
+          <img src="graphs/waveform_comparison.png" alt="Waveform comparison graph" loading="lazy" />
+          <figcaption>Waveform Comparison</figcaption>
+        </figure>
+        <figure class="graph-card">
+          <img src="graphs/spectrum_comparison.png" alt="Spectrum comparison graph" loading="lazy" />
+          <figcaption>Spectrum Comparison</figcaption>
+        </figure>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const files = [
+      "Mero krishn kanhiyaa (1).wav",
+      "Mero krishn kanhiyaa (1)_denoised_avg.wav",
+      "Mero krishn kanhiyaa (1)_noisy_1.wav",
+      "Mero krishn kanhiyaa (1)_noisy_2.wav",
+      "Mero krishn kanhiyaa (1)_noisy_3.wav",
+      "Mero krishn kanhiyaa (1)_noisy_4.wav",
+      "Mero krishn kanhiyaa (1)_noisy_5.wav",
+      "Mero krishn kanhiyaa (1)_noisy_6.wav",
+      "Mero krishn kanhiyaa (1)_noisy_7.wav"
+    ];
+
+    const fileList = document.getElementById("fileList");
+    const player = document.getElementById("player");
+    const nowPlaying = document.getElementById("nowPlaying");
+    const status = document.getElementById("status");
+    const playFinalBtn = document.getElementById("playFinal");
+    const finalOutput = "Mero krishn kanhiyaa (1)_denoised_avg.wav";
+
+    function setActive(btn) {
+      document.querySelectorAll(".item").forEach((el) => el.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    async function playFile(fileName, btn) {
+      const url = new URL(encodeURI(fileName), window.location.href).href;
+      player.src = url;
+      player.load();
+
+      status.textContent = "";
+      try {
+        await player.play();
+      } catch (err) {
+        status.textContent = "Could not autoplay. Press the play button in the player controls.";
+      }
+
+      nowPlaying.textContent = "Now playing: " + fileName;
+      setActive(btn);
+    }
+
+    player.addEventListener("error", () => {
+      status.textContent = "Audio failed to load. If this is VS Code preview, open this file in your default browser.";
+    });
+
+    files.forEach((fileName) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "item";
+      btn.textContent = fileName;
+      btn.addEventListener("click", () => playFile(fileName, btn));
+      fileList.appendChild(btn);
+    });
+
+    playFinalBtn.addEventListener("click", () => {
+      const finalBtnInList = Array.from(document.querySelectorAll(".item")).find(
+        (btn) => btn.textContent === finalOutput
+      );
+      playFile(finalOutput, finalBtnInList || playFinalBtn);
+    });
+  </script>
+</body>
+</html>
